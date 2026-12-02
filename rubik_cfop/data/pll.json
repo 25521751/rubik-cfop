@@ -1,0 +1,143 @@
+{
+ "two_look_corners": [
+  {
+   "name": "Đổi hai góc kề (T-perm)",
+   "alg": "R U R' U' R' F R2 U' R' U' R U R' F'",
+   "hint": "Có một cặp 'đèn pha' (hai góc cùng màu một bên): đặt nó ở bên trái."
+  },
+  {
+   "name": "Đổi hai góc chéo (Y-perm)",
+   "alg": "F R U' R' U' R U R' F' R U R' U' R' F R F'",
+   "hint": "Không có đèn pha nào."
+  }
+ ],
+ "two_look_edges": [
+  {
+   "name": "Ua",
+   "alg": "R U' R U R U R U' R' U' R2",
+   "hint": "Một mặt bên đã đúng hoàn toàn: đặt nó ở phía sau, 3 cạnh còn lại xoay ngược chiều kim đồng hồ."
+  },
+  {
+   "name": "Ub",
+   "alg": "R2 U R U R' U' R' U' R' U R'",
+   "hint": "Một mặt bên đã đúng: đặt ở phía sau, 3 cạnh xoay theo chiều kim đồng hồ."
+  },
+  {
+   "name": "H",
+   "alg": "M2 U M2 U2 M2 U M2",
+   "hint": "Đổi hai cặp cạnh đối diện."
+  },
+  {
+   "name": "Z",
+   "alg": "M' U M2 U M2 U M' U2 M2",
+   "hint": "Đổi hai cặp cạnh kề nhau."
+  }
+ ],
+ "full": [
+  {
+   "name": "Aa",
+   "alg": "x R' U R' D2 R U' R' D2 R2 x'",
+   "group": "Chỉ đổi góc"
+  },
+  {
+   "name": "Ab",
+   "alg": "x R2 D2 R U R' D2 R U' R x'",
+   "group": "Chỉ đổi góc"
+  },
+  {
+   "name": "E",
+   "alg": "x' R U' R' D R U R' D' R U R' D R U' R' D' x",
+   "group": "Chỉ đổi góc"
+  },
+  {
+   "name": "F",
+   "alg": "R' U' F' R U R' U' R' F R2 U' R' U' R U R' U R",
+   "group": "Đổi góc kề"
+  },
+  {
+   "name": "Ga",
+   "alg": "R2 U R' U R' U' R U' R2 U' D R' U R D'",
+   "group": "Nhóm G"
+  },
+  {
+   "name": "Gb",
+   "alg": "R' U' R U D' R2 U R' U R U' R U' R2 D",
+   "group": "Nhóm G"
+  },
+  {
+   "name": "Gc",
+   "alg": "R2 U' R U' R U R' U R2 U D' R U' R' D",
+   "group": "Nhóm G"
+  },
+  {
+   "name": "Gd",
+   "alg": "R U R' U' D R2 U' R U' R' U R' U R2 D'",
+   "group": "Nhóm G"
+  },
+  {
+   "name": "H",
+   "alg": "M2 U M2 U2 M2 U M2",
+   "group": "Chỉ đổi cạnh"
+  },
+  {
+   "name": "Ja",
+   "alg": "L' U' L F L' U' L U L F' L2 U L",
+   "group": "Đổi góc kề"
+  },
+  {
+   "name": "Jb",
+   "alg": "R U R' F' R U R' U' R' F R2 U' R'",
+   "group": "Đổi góc kề"
+  },
+  {
+   "name": "Na",
+   "alg": "R U R' U R U R' F' R U R' U' R' F R2 U' R' U2 R U' R'",
+   "group": "Đổi góc chéo"
+  },
+  {
+   "name": "Nb",
+   "alg": "R' U R U' R' F' U' F R U R' F R' F' R U' R",
+   "group": "Đổi góc chéo"
+  },
+  {
+   "name": "Ra",
+   "alg": "R U' R' U' R U R D R' U' R D' R' U2 R'",
+   "group": "Đổi góc kề"
+  },
+  {
+   "name": "Rb",
+   "alg": "R2 F R U R U' R' F' R U2 R' U2 R",
+   "group": "Đổi góc kề"
+  },
+  {
+   "name": "T",
+   "alg": "R U R' U' R' F R2 U' R' U' R U R' F'",
+   "group": "Đổi góc kề"
+  },
+  {
+   "name": "Ua",
+   "alg": "R U' R U R U R U' R' U' R2",
+   "group": "Chỉ đổi cạnh"
+  },
+  {
+   "name": "Ub",
+   "alg": "R2 U R U R' U' R' U' R' U R'",
+   "group": "Chỉ đổi cạnh"
+  },
+  {
+   "name": "V",
+   "alg": "R' U R' U' y R' F' R2 U' R' U R' F R F",
+   "group": "Đổi góc chéo"
+  },
+  {
+   "name": "Y",
+   "alg": "F R U' R' U' R U R' F' R U R' U' R' F R F'",
+   "group": "Đổi góc chéo"
+  },
+  {
+   "name": "Z",
+   "alg": "M' U M2 U M2 U M' U2 M2",
+   "group": "Chỉ đổi cạnh"
+  }
+ ]
+}
