@@ -7,6 +7,7 @@ name = "rubik-cfop"
 version = "0.4.0"
 description = "Giải, hướng dẫn và luyện tập Rubik 3x3x3 theo CFOP"
 requires-python = ">=3.10"
+license = { text = "MIT" }
 dependencies = []
 
 [project.gui-scripts]

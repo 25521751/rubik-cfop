@@ -1,5 +1,7 @@
 # Rubik CFOP
 
+**[English](README.en.md)** · Tải bản cài đặt ở mục [Releases](https://github.com/25521751/rubik-cfop/releases/latest).
+
 Đây là chương trình giải và hướng dẫn Rubik 3x3x3 theo phương pháp **CFOP**.
 Phần lõi viết bằng Python thuần, giao diện dùng PySide6 (Qt). Nếu cài thêm `kociemba` thì có chế độ giải nhanh và scramble chuẩn WCA.
 
@@ -174,3 +176,7 @@ sol = CFOPSolver("2-look").solve(Cube(colors))
 for step in sol.steps:              # step.stage, step.case, step.moves, step.explanation, step.highlight
     ...
 ```
+
+## Giấy phép
+
+MIT — xem [LICENSE](LICENSE). Phần giao thức khối GAN chuyển thể từ gan-web-bluetooth (MIT), xem [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).

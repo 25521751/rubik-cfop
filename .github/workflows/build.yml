@@ -1,7 +1,11 @@
 name: build-exe
 on:
   push:
+    branches: ["**"]
+    tags: ["v*"]
   workflow_dispatch:
+permissions:
+  contents: write   # cần để tạo Release khi gắn tag
 jobs:
   windows:
     runs-on: windows-latest
@@ -27,5 +31,20 @@ jobs:
         with:
           name: RubikCFOP
           path: |
+            dist/RubikCFOP-Setup-*.exe
+            dist/RubikCFOP.exe
+      - name: Tạo Release (chỉ khi gắn tag v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Rubik CFOP ${{ github.ref_name }}
+          generate_release_notes: true
+          body: |
+            **Tải về / Download**
+            - `RubikCFOP-Setup-*.exe` — bộ cài Windows (khuyên dùng) / Windows installer (recommended)
+            - `RubikCFOP.exe` — bản một file, không cần cài / portable single file
+
+            Windows SmartScreen có thể cảnh báo vì file chưa ký số: bấm **More info → Run anyway**.
+          files: |
             dist/RubikCFOP-Setup-*.exe
             dist/RubikCFOP.exe
