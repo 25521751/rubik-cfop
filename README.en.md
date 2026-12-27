@@ -4,7 +4,7 @@
 
 A Windows program to solve, learn and practise the 3×3×3 Rubik's cube with the **CFOP** method
 (and a beginner layer-by-layer method). The interface is available in Vietnamese and English
-(menu **Ngôn ngữ / Language**, or run with `--en`).
+(language box at the bottom of the left sidebar, or run with `--en`).
 
 ## Features
 

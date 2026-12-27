@@ -9,9 +9,8 @@ EN = {
     "lên trên": "up", "xuống dưới": "down", "ra phía trước": "to the front", "ra phía sau": "to the back",
     "sang phải": "to the right", "sang trái": "to the left",
     # ---- tab, menu, chung ----
-    "🎮  Tự giải": "🎮  Solve", "⏱  Timer": "⏱  Timer", "🎨  Nhập màu": "🎨  Enter colors",
-    "📖  Hướng dẫn": "📖  Tutorial", "🧠  Luyện công thức": "🧠  Alg trainer",
-    "Hiển thị": "View", "Trợ giúp": "Help", "Giới thiệu và ký hiệu": "About & notation",
+    "Tự giải": "Solve", "Nhập màu": "Enter colors", "Hướng dẫn": "Tutorial", "Luyện công thức": "Alg trainer",
+    "Chữ trên ô màu": "Sticker letters", "Ký hiệu, trợ giúp": "Notation and help",
     "Hiện chữ cái màu trên từng ô (hỗ trợ người mù màu)": "Show color letters on stickers (color-blind aid)",
     "Ngôn ngữ / Language": "Ngôn ngữ / Language",
     "Khởi động lại chương trình để áp dụng ngôn ngữ mới.": "Restart the program to apply the new language.",
@@ -101,9 +100,9 @@ EN = {
         "<b>How to hold the cube</b> (white center on top, green center in front):<br>• <b>F, R, B, L</b>: turn the whole cube around the vertical axis, look straight at each face, keep white on top.<br>• <b>U</b>: from F, tilt the cube to look at the white face; the bottom row of U touches F.<br>• <b>D</b>: from F, tilt the cube to look at the yellow face; the top row of D touches F.<br>Left click: paint · Right click: clear · Keys W Y R O G B: pick color (and paint the dashed sticker when keyboard entry is on) · ← → move · Backspace clears.",
     "Còn ": "", " ô chưa tô.": " stickers left to paint.", " ô chưa tô.</span>": " stickers left to paint.</span>",
     "Đã tô đủ 54 ô — bấm “Kiểm tra”.": "All 54 stickers painted — press “Check”.",
-    "<span style='color:#6FE08A'><b>Hợp lệ</b> — khối Rubik này giải được.</span>":
-        "<span style='color:#6FE08A'><b>Valid</b> — this cube is solvable.</span>",
-    "<span style='color:#FF6060'><b>Có ": "<span style='color:#FF6060'><b>",
+    "<span style='color:#34D399'><b>Hợp lệ</b> — khối Rubik này giải được.</span>":
+        "<span style='color:#34D399'><b>Valid</b> — this cube is solvable.</span>",
+    "<span style='color:#F87171'><b>Có ": "<span style='color:#F87171'><b>",
     " lỗi.</b></span> Bấm vào từng lỗi để xem ô liên quan (viền đỏ).":
         " error(s).</b></span> Click an error to see the stickers involved (red outline).",
     "Đã tự điền ": "Auto-filled ", " ô (viền đỏ = ô vừa điền, hãy đối chiếu lại).":
@@ -139,9 +138,9 @@ EN = {
     "Phím tắt: → tới · ← lùi · Space chạy/dừng · Home/End": "Shortcuts: → next · ← back · Space play/pause · Home/End",
     ": tổng ": ": total ", " giai đoạn. Bấm vào một dòng để nhảy tới.": " stages. Click a row to jump to it.",
     "Khối đã được giải sẵn.": "The cube is already solved.", "(không cần xoay)": "(no moves needed)",
-    "<b style='color:#6FE08A'>Hoàn thành!</b> Tổng ": "<b style='color:#6FE08A'>Done!</b> Total ",
-    "<span style='color:#FF6060'>Chưa có thư viện kociemba — dùng CFOP.</span>":
-        "<span style='color:#FF6060'>The kociemba library is missing — using CFOP.</span>",
+    "<b style='color:#34D399'>Hoàn thành!</b> Tổng ": "<b style='color:#34D399'>Done!</b> Total ",
+    "<span style='color:#F87171'>Chưa có thư viện kociemba — dùng CFOP.</span>":
+        "<span style='color:#F87171'>The kociemba library is missing — using CFOP.</span>",
     "(từ màu đã nhập)": "(from entered colors)", "xoay khối": "rotation",
     "Lời giải gần tối ưu": "Near-optimal solution",
     "Lời giải do máy tìm (thuật toán Two-Phase). Ngắn nhưng không theo quy tắc nào để học — dùng để so sánh / kiểm chứng.":
@@ -268,8 +267,8 @@ EN = {
     "Đã thuộc (mức ≥ 3): ": "Learned (level ≥ 3): ", " tình huống": " cases",
     "Nhận diện ": "Recognize the ", "mặt trên (OLL)": "top face (OLL)", "hoán vị tầng trên (PLL)": "top-layer permutation (PLL)",
     " — bấm Space rồi thực hiện trên khối thật": " — press Space, then execute on a real cube",
-    "<b style='color:#6FE08A'>Nhận diện đúng!</b><br>": "<b style='color:#6FE08A'>Correct!</b><br>",
-    "<b style='color:#FF6060'>Chưa đúng.</b><br>": "<b style='color:#FF6060'>Not quite.</b><br>",
+    "<b style='color:#34D399'>Nhận diện đúng!</b><br>": "<b style='color:#34D399'>Correct!</b><br>",
+    "<b style='color:#F87171'>Chưa đúng.</b><br>": "<b style='color:#F87171'>Not quite.</b><br>",
     "<br>Thời gian: <b>": "<br>Time: <b>", "OLL đầy đủ (57)": "Full OLL (57)", "PLL đầy đủ (21)": "Full PLL (21)",
     # ---- phân tích ----
     "Giai đoạn": "Stage", "Bước": "Moves", "% thời gian": "% of time", "<b>Tổng: ": "<b>Total: ",
@@ -300,3 +299,28 @@ EN.update({
     "Cạnh của cặp đang kẹt ở khe khác: lấy ra bằng ": "The pair's edge is stuck in another slot: take it out with ",
     "Góc ": "Corner ",
 })
+
+# ---- chữ của giao diện mới (0.5) ----
+_UI = {
+    "Scramble mới": "New scramble", "Gợi ý": "Hint", "Hoàn tác": "Undo", "Xem lại": "Replay", "Phân tích": "Analyze",
+    "Trợ lý": "Assistant", "Tùy chọn": "Options", "Sao chép scramble": "Copy scramble",
+    "Đã sao chép scramble.": "Scramble copied.",
+    "Khối ảo đang chờ bạn: lấy scramble rồi xoay bằng phím hoặc chuột.":
+        "The virtual cube is ready: get a scramble, then turn it with the keyboard or mouse.",
+    "Chưa có lần giải nào — giữ Space để bắt đầu lần đầu tiên.": "No solves yet — hold Space to start your first one.",
+    "Từng lần giải": "Each solve", "Nhập nhanh": "Quick entry", "Kiểm tra và giải": "Check and solve",
+    "Gõ phím để tô rồi nhảy sang ô kế tiếp": "Type to paint, then move to the next sticker",
+    "Giải và hướng dẫn": "Solve and explain", "Chạy": "Play", "Dừng": "Pause", "Cả giai đoạn": "Whole stage",
+    "Về đầu (Home)": "To the start (Home)", "Lùi một bước (←)": "Back one move (←)",
+    "Chạy / dừng (Space)": "Play / pause (Space)", "Tới một bước (→)": "Forward one move (→)",
+    "Chạy hết giai đoạn hiện tại": "Play the rest of this stage", "Tới cuối (End)": "To the end (End)",
+    "Kéo để tua tới bước bất kỳ": "Drag to jump to any move",
+    "Đã thuộc": "Know it", "Chưa thuộc": "Don't know it yet", "Đã thuộc công thức": "I know this algorithm",
+    "Chưa thuộc công thức": "I don't know this algorithm yet", "Tình huống tiếp theo": "Next case",
+    "Bấm giờ trên khối thật (Space)": "Time it on a real cube (Space)", "Xóa tiến độ": "Reset progress",
+    "Đây là tình huống nào?": "Which case is this?",
+    "Cạnh (2-look)": "Edges (2-look)", "Góc (2-look)": "Corners (2-look)",
+    "Nhận xét": "Notes", "Tốc độ": "Speed", "Các bước đã xoay": "Moves made", "Đóng": "Close",
+}
+EN.update({k: v for k, v in _UI.items() if k not in EN})
+EXACT_ONLY |= set(_UI) | {"Tự giải", "Nhập màu", "Hướng dẫn", "Luyện công thức"}

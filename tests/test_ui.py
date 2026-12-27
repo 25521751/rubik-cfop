@@ -215,3 +215,43 @@ def test_english_ui_has_no_vietnamese_left(tmp_path):
                          cwd=Path(__file__).parent.parent, env=env, timeout=300)
     lines = [ln for ln in out.stdout.strip().splitlines() if ln.strip()]
     assert lines and lines[0] == "0", out.stdout + out.stderr
+
+
+def test_sidebar_navigation_and_compact(win):
+    from PySide6.QtWidgets import QApplication
+    for i, b in enumerate(win.nav):
+        b.click()
+        assert win.tabs.currentIndex() == i and b.isChecked()
+    win.tabs.setCurrentWidget(win.tutor)             # đổi trang bằng mã → nút bên trái đổi theo
+    assert win.nav[3].isChecked()
+    win.resize(1100, 700)
+    QApplication.processEvents()
+    assert win.nav[0].text() == "" and win.nav[0].accessibleName()
+    win.resize(1400, 860)
+    QApplication.processEvents()
+    assert win.nav[0].text() == "Tự giải"
+
+
+def test_clicking_nav_keeps_space_for_timer(win):
+    win.show()
+    QTest.mouseClick(win.nav[1], Qt.LeftButton)
+    assert not win.nav[1].hasFocus()
+    assert win.tabs.currentWidget() is win.timer
+
+
+def test_tutor_seek_bar(win):
+    t = win.tutor
+    t.set_cube(Cube.from_scramble("R U F' D2 L B'"))
+    assert t.seek.maximum() == len(t.flat)
+    t.seek.setSliderPosition(5)
+    t.seek.sliderMoved.emit(5)
+    assert t.pos == 5 and t.cube.cube == t._state_at(5)
+    t.goto(len(t.flat))
+    assert t.seek.value() == len(t.flat)
+
+
+def test_trainer_hides_internal_group_names(win):
+    t = win.trainer
+    for idx in range(t.set_box.count()):
+        t.set_box.setCurrentIndex(idx)
+        assert not any("two_look" in t.table.item(r, 1).text() for r in range(t.table.rowCount()))

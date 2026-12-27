@@ -2,10 +2,10 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QFileDialog, QGridLayout,
-                               QGroupBox, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QMenu,
-                               QMessageBox, QPushButton, QSplitter, QTableWidget, QTableWidgetItem,
+from PySide6.QtWidgets import (QAbstractItemView, QApplication, QComboBox, QFileDialog, QGridLayout, QHeaderView,
+                               QInputDialog, QLabel, QMenu, QMessageBox, QSplitter, QTableWidgetItem,
                                QVBoxLayout, QWidget)
+from PySide6.QtGui import QColor
 
 from ..core import notation
 from ..core.cube import Cube
@@ -15,8 +15,8 @@ from ..timer.stats import DNF, average_of, fmt
 from ..timer.storage import Storage
 from ..timer.timer import State, Timer
 from .net2d import NetWidget
-from .widgets import BigClock, ResultChart, fmt_opt
-from . import settings, sound
+from .widgets import (BigClock, Button, Card, HintTable, ResultChart, StatTile, Switch, fmt_opt, role, row)
+from . import settings, sound, theme
 
 
 class TimerTab(QWidget):
@@ -32,74 +32,73 @@ class TimerTab(QWidget):
         self.session_box.setProperty("no_tr", True)  # tên phiên là dữ liệu, không dịch
         self.session_box.setFocusPolicy(Qt.ClickFocus)
         self.session_box.activated.connect(lambda _=None: (self._refresh(), self.setFocus()))
-        btn_new_session = QPushButton("+ Phiên")
+        btn_new_session = Button("", "plus", tip="Phiên mới")
         btn_new_session.clicked.connect(self._new_session)
-        btn_del_session = QPushButton("Xóa phiên")
+        btn_del_session = Button("", "trash", tip="Xóa phiên")
         btn_del_session.clicked.connect(self._delete_session)
-        btn_csv = QPushButton("Xuất CSV")
+        btn_csv = Button("Xuất CSV", "download")
         btn_csv.clicked.connect(self._export)
-        self.chk_insp = QCheckBox("Inspection 15 giây")
+        self.chk_insp = Switch("Inspection 15 giây")
         self.chk_insp.setChecked(True)
         self.chk_insp.toggled.connect(lambda v: setattr(self.timer, "inspection", v))
         self.kind = QComboBox()
         self.kind.addItems(["Ngẫu nhiên chuẩn WCA", "25 bước ngẫu nhiên"])
         self.kind.setFocusPolicy(Qt.ClickFocus)
         self.kind.activated.connect(lambda _=None: (self.next_scramble(), self.setFocus()))
-        btn_next = QPushButton("Scramble khác")
+        btn_next = Button("Scramble khác", "shuffle")
         btn_next.clicked.connect(self.next_scramble)
-        for w in (btn_new_session, btn_del_session, btn_csv, self.chk_insp, btn_next):
+        btn_copy = Button("", "copy", variant="ghost", tip="Sao chép scramble")
+        btn_copy.clicked.connect(lambda: QApplication.clipboard().setText(self.timer.scramble))
+        for w in (btn_new_session, btn_del_session, btn_csv, self.chk_insp, btn_next, btn_copy):
             w.setFocusPolicy(Qt.NoFocus)
 
-        self.scramble_lbl = QLabel()
+        self.scramble_lbl = role(QLabel(), "scramble")
         self.scramble_lbl.setWordWrap(True)
-        self.scramble_lbl.setAlignment(Qt.AlignCenter)
+        self.scramble_lbl.setAlignment(Qt.AlignVCenter | Qt.AlignLeft)
         self.scramble_lbl.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        self.scramble_lbl.setStyleSheet("font-size: 15pt; font-family: Consolas;")
-        self.clock = BigClock(72)
-        self.hint_lbl = QLabel("Giữ Space đến khi số chuyển xanh, thả ra để bắt đầu · bấm phím bất kỳ để dừng · Esc để hủy")
+        self.clock = BigClock(92)
+        self.hint_lbl = role(QLabel("Giữ Space đến khi số chuyển xanh, thả ra để bắt đầu · bấm phím bất kỳ để dừng · "
+                                    "Esc để hủy"), "small")
         self.hint_lbl.setAlignment(Qt.AlignCenter)
-        self.hint_lbl.setStyleSheet("color: #9A9A9A;")
+        self.hint_lbl.setWordWrap(True)
         self.preview = NetWidget()
-        self.preview.setMinimumHeight(170)
-        self.preview.setMaximumHeight(240)
+        self.preview.setMinimumHeight(150)
+        self.preview.setMaximumHeight(220)
 
-        top = QHBoxLayout()
-        top.addWidget(QLabel("Phiên:"))
-        top.addWidget(self.session_box, 1)
-        top.addWidget(btn_new_session)
-        top.addWidget(btn_del_session)
-        top.addWidget(btn_csv)
-        row2 = QHBoxLayout()
-        row2.addWidget(self.chk_insp)
-        row2.addStretch(1)
-        row2.addWidget(self.kind)
-        row2.addWidget(btn_next)
+        scr = Card(spacing=12)
+        scr.body.addLayout(row((self.scramble_lbl, 1), btn_copy))
+        scr.body.addLayout(row(btn_next, self.kind, None, self.chk_insp))
+        stage = Card(spacing=6)
+        stage.body.addStretch(1)
+        stage.body.addWidget(self.clock)
+        stage.body.addWidget(self.hint_lbl)
+        stage.body.addStretch(1)
+        stage.body.addWidget(self.preview)
         left = QVBoxLayout()
-        left.addLayout(top)
-        left.addLayout(row2)
-        left.addWidget(self.scramble_lbl)
-        left.addStretch(1)
-        left.addWidget(self.clock)
-        left.addWidget(self.hint_lbl)
-        left.addStretch(1)
-        left.addWidget(self.preview)
+        left.setContentsMargins(0, 0, 0, 0)
+        left.setSpacing(12)
+        left.addWidget(scr)
+        left.addWidget(stage, 1)
 
-        # --- phải: thống kê + danh sách + biểu đồ ---
+        # --- phải: phiên + thống kê + biểu đồ + danh sách ---
         self.stat_labels = {}
-        g = QGroupBox("Thống kê")
-        grid = QGridLayout(g)
-        for i, (k, name) in enumerate([("count", "Số lần"), ("best", "Tốt nhất"), ("worst", "Tệ nhất"),
-                                       ("mean", "Trung bình"), ("ao5", "ao5"), ("ao12", "ao12"),
-                                       ("ao100", "ao100"), ("best_ao5", "ao5 tốt nhất"),
-                                       ("best_ao12", "ao12 tốt nhất")]):
-            lbl = QLabel("–")
-            lbl.setStyleSheet("font-family: Consolas; font-size: 11pt;")
-            self.stat_labels[k] = lbl
-            grid.addWidget(QLabel(name), i // 3, (i % 3) * 2)
-            grid.addWidget(lbl, i // 3, (i % 3) * 2 + 1)
-        self.table = QTableWidget(0, 4)
+        c_stat = Card()
+        c_stat.body.addLayout(row((self.session_box, 1), btn_new_session, btn_del_session, btn_csv))
+        grid = QGridLayout()
+        grid.setSpacing(8)
+        for i, (k, name) in enumerate([("best", "Tốt nhất"), ("ao5", "ao5"), ("ao12", "ao12"), ("ao100", "ao100"),
+                                       ("mean", "Trung bình"), ("best_ao5", "ao5 tốt nhất"),
+                                       ("best_ao12", "ao12 tốt nhất"), ("worst", "Tệ nhất"), ("count", "Số lần")]):
+            t = StatTile(name, hero=k == "best")
+            self.stat_labels[k] = t.value
+            grid.addWidget(t, i // 3, i % 3)
+            grid.setColumnStretch(i % 3, 1)
+        c_stat.body.addLayout(grid)
+        self.chart = ResultChart()
+        c_chart = Card(margin=14)
+        c_chart.body.addWidget(self.chart)
+        self.table = HintTable(0, 4, "Chưa có lần giải nào — giữ Space để bắt đầu lần đầu tiên.")
         self.table.setHorizontalHeaderLabels(["#", "Kết quả", "ao5", "ao12"])
-        self.table.verticalHeader().setVisible(False)
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
@@ -107,26 +106,33 @@ class TimerTab(QWidget):
         self.table.customContextMenuRequested.connect(self._menu)
         self.table.setFocusPolicy(Qt.ClickFocus)
         self.table.itemSelectionChanged.connect(self._show_selected)
-        self.detail = QLabel("Chuột phải vào một lần giải để đổi OK / +2 / DNF, ghi chú hoặc xóa.")
+        self.detail = role(QLabel("Chuột phải vào một lần giải để đổi OK / +2 / DNF, ghi chú hoặc xóa."), "small")
         self.detail.setWordWrap(True)
-        self.detail.setStyleSheet("color: #9A9A9A;")
-        self.chart = ResultChart()
+        c_table = Card(margin=10, spacing=6)
+        c_table.body.addWidget(self.table, 1)
+        c_table.body.addWidget(self.detail)
 
         right = QVBoxLayout()
-        right.addWidget(g)
-        right.addWidget(self.table, 2)
-        right.addWidget(self.detail)
-        right.addWidget(self.chart, 1)
+        right.setContentsMargins(0, 0, 0, 0)
+        right.setSpacing(12)
+        right.addWidget(c_stat)
+        right.addWidget(c_chart, 2)
+        right.addWidget(c_table, 3)
 
         lw, rw = QWidget(), QWidget()
         lw.setLayout(left)
         rw.setLayout(right)
+        rw.setMinimumWidth(400)
         split = QSplitter()
+        split.setChildrenCollapsible(False)
+        split.setHandleWidth(12)
         split.addWidget(lw)
         split.addWidget(rw)
         split.setStretchFactor(0, 3)
         split.setStretchFactor(1, 2)
+        split.setSizes([680, 420])
         lay = QVBoxLayout(self)
+        lay.setContentsMargins(16, 16, 16, 16)
         lay.addWidget(split)
 
         self.alarm = sound.InspectionAlarm()
@@ -219,20 +225,20 @@ class TimerTab(QWidget):
             self.alarm.reset()
         if st == State.INSPECTING:
             self.clock.setText(t.inspection_display())
-            self.clock.set_color("#FF4040" if t.inspection_elapsed() > 12 else "#FFB347")
+            self.clock.set_color(theme.DANGER if t.inspection_elapsed() > 12 else theme.WARNING)
         elif st == State.HOLDING:
-            self.clock.set_color("#FF4040")
+            self.clock.set_color(theme.DANGER)
             if not t.inspection:
                 self.clock.setText("0.00")
         elif st == State.READY:
-            self.clock.set_color("#6FE08A")
+            self.clock.set_color(theme.SUCCESS)
             if not t.inspection:
                 self.clock.setText("0.00")
         elif st == State.RUNNING:
-            self.clock.set_color("#FFFFFF")
+            self.clock.set_color(theme.TEXT)
             self.clock.setText(fmt(t.elapsed_ms()))
         elif t.last is not None:
-            self.clock.set_color("#FFFFFF")
+            self.clock.set_color(theme.TEXT)
             txt = fmt(t.last.result_ms)
             if t.last.penalty == "+2":
                 txt += "+"
@@ -246,6 +252,7 @@ class TimerTab(QWidget):
         for k, lbl in self.stat_labels.items():
             lbl.setText(str(s[k]) if k == "count" else fmt_opt(s[k]))
         self.table.setRowCount(len(sv))
+        best = s["best"]
         for row, i in enumerate(range(len(sv) - 1, -1, -1)):
             sol = sv[i]
             res = fmt(sol.result_ms) + ("+" if sol.penalty == "+2" else "")
@@ -255,6 +262,12 @@ class TimerTab(QWidget):
                 it = QTableWidgetItem(txt)
                 it.setTextAlignment(Qt.AlignCenter)
                 it.setData(Qt.UserRole, sol.id)
+                if col == 1 and sol.result_ms == DNF:
+                    it.setForeground(QColor(theme.DANGER))
+                elif col == 1 and sol.result_ms == best:
+                    it.setForeground(QColor(theme.SUCCESS))
+                elif col != 1:
+                    it.setForeground(QColor(theme.MUTED))
                 self.table.setItem(row, col, it)
         self.chart.set_solves(sv)
 

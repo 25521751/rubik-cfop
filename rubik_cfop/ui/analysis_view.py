@@ -3,20 +3,20 @@ from __future__ import annotations
 
 from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QPainter, QPen
-from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QHeaderView, QLabel, QTableWidget,
-                               QTableWidgetItem, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import QDialog, QHeaderView, QLabel, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget
 
 from ..analysis.reconstruct import Analysis
 from ..i18n import tr
 from ..timer.stats import fmt
 from . import theme
+from .widgets import Button, Card, HintTable, row
 
 
 def _stage_color(name: str) -> str:
     for key in ("Cross", "F2L", "OLL", "PLL"):
         if name.startswith(key):
             return theme.STAGE_COLOR[key]
-    return "#8A8A8A"
+    return theme.MUTED
 
 
 class StageBar(QWidget):
@@ -40,9 +40,9 @@ class StageBar(QWidget):
             r = QRectF(x, 6, max(seg - 2, 1), self.height() - 12)
             p.setPen(Qt.NoPen)
             p.setBrush(QColor(_stage_color(s.name)))
-            p.drawRoundedRect(r, 4, 4)
+            p.drawRoundedRect(r, 6, 6)
             if seg > 40:
-                p.setPen(QPen(Qt.white))
+                p.setPen(QPen(QColor("#0B1222")))      # chữ tối trên nền sáng: đủ tương phản
                 p.drawText(r, Qt.AlignCenter, tr(s.name))
             x += seg
         p.end()
@@ -52,16 +52,19 @@ class AnalysisDialog(QDialog):
     def __init__(self, an: Analysis, title: str = "Phân tích lần giải", parent=None):
         super().__init__(parent)
         self.setWindowTitle(title)
-        self.resize(720, 520)
+        self.resize(820, 760)
         lay = QVBoxLayout(self)
+        lay.setContentsMargins(18, 18, 18, 18)
+        lay.setSpacing(12)
         head = f"<b>Tổng: {an.total_moves} bước</b>"
         if an.total_ms:
             head += f" · {fmt(an.total_ms)} · {an.total_moves / (an.total_ms / 1000):.2f} TPS"
-        lay.addWidget(QLabel(head))
+        title_lbl = QLabel(head)
+        title_lbl.setStyleSheet("font-size: 15pt;")
+        lay.addWidget(title_lbl)
         lay.addWidget(StageBar(an))
-        tbl = QTableWidget(len(an.stages), 6)
+        tbl = HintTable(len(an.stages), 6)
         tbl.setHorizontalHeaderLabels(["Giai đoạn", "Tình huống", "Bước", "Thời gian", "% thời gian", "TPS"])
-        tbl.verticalHeader().setVisible(False)
         tbl.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         tbl.setEditTriggers(QTableWidget.NoEditTriggers)
         for r, s in enumerate(an.stages):
@@ -74,17 +77,25 @@ class AnalysisDialog(QDialog):
                 if c == 0:
                     it.setForeground(QColor(_stage_color(s.name)))
                 tbl.setItem(r, c, it)
-        lay.addWidget(tbl, 1)
+        tbl.setFocusPolicy(Qt.NoFocus)
+        tbl.setSelectionMode(QTableWidget.NoSelection)
+        c_tbl = Card(margin=10)
+        c_tbl.body.addWidget(tbl)
+        lay.addWidget(c_tbl, 1)
         notes = QLabel("<br>".join("• " + n for n in an.notes))
         notes.setWordWrap(True)
-        lay.addWidget(notes)
+        c_notes = Card("Nhận xét", spacing=8)
+        c_notes.body.addWidget(notes)
+        lay.addWidget(c_notes)
         moves = QLabel("<br>".join(f"<b>{s.name}</b>: <span style='font-family:Consolas'>"
                                    f"{' '.join(s.moves) or '—'}</span>" for s in an.stages))
         moves.setWordWrap(True)
         moves.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        lay.addWidget(moves)
-        bb = QDialogButtonBox(QDialogButtonBox.Close)
-        bb.rejected.connect(self.reject)
-        lay.addWidget(bb)
+        c_moves = Card("Các bước đã xoay", spacing=8)
+        c_moves.body.addWidget(moves)
+        lay.addWidget(c_moves)
+        b_close = Button("Đóng", variant="primary")
+        b_close.clicked.connect(self.accept)
+        lay.addLayout(row(None, b_close))
         from ..i18n import translate_tree
         translate_tree(self)

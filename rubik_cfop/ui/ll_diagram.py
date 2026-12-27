@@ -77,7 +77,7 @@ class LLDiagram(QWidget):
         ox = (self.width() - 5 * s) / 2
         oy = (self.height() - 5 * s) / 2
         u = self.cube.center("U")
-        gray = QColor("#4A4A4A")
+        gray = QColor("#3D4A66")
 
         def col(idx: int) -> QColor:
             ch = self.cube[idx]
@@ -97,7 +97,7 @@ class LLDiagram(QWidget):
             r = cell_rect(cx + 1, cy + 1)
             c = col(i)
             p.setBrush(c)
-            p.setPen(QPen(c.darker(150), 1))
+            p.setPen(Qt.NoPen)
             p.drawRoundedRect(r, s * 0.12, s * 0.12)
             self._letter(p, r, i)
         for idx, (gx, gy) in _SIDES:
@@ -107,7 +107,7 @@ class LLDiagram(QWidget):
                 r = QRectF(ox + (gx + (0.55 if gx == 0 else 0.05)) * s, oy + (gy + 0.06) * s, s * 0.4, s * 0.88)
             c = col(idx)
             p.setBrush(c)
-            p.setPen(QPen(c.darker(150), 1))
+            p.setPen(Qt.NoPen)
             p.drawRoundedRect(r, s * 0.08, s * 0.08)
             self._letter(p, r, idx)
         # mũi tên PLL
