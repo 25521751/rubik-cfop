@@ -11,7 +11,7 @@ import re
 from functools import lru_cache
 
 LANG = "vi"
-_VIET = re.compile(r"[à-ỹÀ-ỸđĐ]|Tự|Nhập|Hướng")
+_VIET = re.compile(r"[à-ỹÀ-ỸđĐ]|\bCam\b|Tự|Nhập|Hướng")
 
 
 def set_language(lang: str) -> None:

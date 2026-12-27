@@ -13,7 +13,7 @@ Cài thư viện (`kociemba` là tùy chọn nhưng nên cài):
 pip install kociemba pytest
 ```
 
-Chạy bộ kiểm thử (103 bài, gồm cả giao diện và bản tiếng Anh):
+Chạy bộ kiểm thử (107 bài, gồm cả giao diện và bản tiếng Anh):
 
 ```
 python -m pytest
@@ -51,7 +51,7 @@ pip install PySide6 kociemba
 python run_gui.py
 ```
 
-Khối Rubik Bluetooth (tùy chọn): `pip install bleak cryptography`. Giao diện tiếng Anh: menu **Ngôn ngữ / Language**,
+Khối Rubik Bluetooth (tùy chọn): `pip install bleak cryptography`. Giao diện tiếng Anh: ô chọn ngôn ngữ ở cuối thanh bên trái,
 hoặc chạy `python run_gui.py --en`.
 
 | Tab | Chức năng |
@@ -63,7 +63,8 @@ hoặc chạy `python run_gui.py --en`.
 
 | Luyện công thức | Chọn bộ OLL/PLL (2-look hoặc đầy đủ). Chương trình hiện hình tình huống, bạn chọn tên (phím 1–4), xem công thức, tự chấm "đã thuộc / chưa thuộc". Mức thuộc 0–5 sao kiểu Leitner: tình huống chưa thuộc xuất hiện nhiều hơn. Có thể bấm giờ thực hiện trên khối thật (Space) |
 
-Menu **Hiển thị → Hiện chữ cái màu trên từng ô**: hỗ trợ người mù màu (W Y R O G B trên mỗi ô).
+Chuyển trang bằng thanh bên trái hoặc **Ctrl+1 … Ctrl+5**; **F1** mở phần ký hiệu. Cửa sổ hẹp thì thanh bên tự thu lại còn biểu tượng.
+Nút **Chữ trên ô màu** (thanh bên trái): hỗ trợ người mù màu (W Y R O G B trên mỗi ô).
 
 Mọi tùy chọn (bố trí phím, tốc độ, màu cross, chế độ F2L, inspection, âm báo, bộ công thức đang luyện, kích thước cửa sổ…)
 được lưu lại giữa các lần mở. Inspection có âm báo ở giây thứ 8 và 12 như giám khảo WCA.
@@ -137,7 +138,8 @@ rubik_cfop/
 │   ├── net2d.py       Hình trải phẳng: nhập màu và xem trước scramble
 │   ├── play_tab.py  timer_tab.py  input_tab.py  tutor_tab.py  trainer_tab.py
 │   ├── ll_diagram.py  Hình minh họa tầng trên cho OLL/PLL (PLL có mũi tên)
-│   ├── widgets.py     Đồng hồ lớn, biểu đồ kết quả
+│   ├── widgets.py     Thẻ, nút, công tắc, đồng hồ lớn, biểu đồ kết quả
+│   ├── icons.py       Biểu tượng SVG nhúng trong mã
 │   └── main_window.py, app.py, theme.py
 └── data/              f2l.json (149 tình huống), oll.json, pll.json, cross.bin, icon
 ```

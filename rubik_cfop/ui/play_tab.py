@@ -2,8 +2,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QFormLayout, QGroupBox, QHBoxLayout, QLabel,
-                               QPushButton, QSlider, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import QApplication, QComboBox, QGridLayout, QHBoxLayout, QLabel, QSlider, QVBoxLayout, QWidget
 
 from ..core import notation
 from ..core.cube import Cube
@@ -15,7 +14,7 @@ from ..timer.storage import Storage
 from ..timer.timer import State, Timer
 from . import theme
 from .cube3d import Cube3DWidget
-from .widgets import BigClock, fmt_opt
+from .widgets import BigClock, Button, Card, StatTile, Switch, fmt_opt, role, row, side_panel
 from . import settings, sound
 
 SESSION = "Khối ảo"
@@ -52,108 +51,120 @@ class PlayTab(QWidget):
         self.cube.userMove.connect(self._user_move)
         self.cube.idle.connect(self._anim_idle)
 
-        self.clock = BigClock(48)
-        self.scramble_lbl = QLabel("Bấm “Scramble mới” (hoặc phím Enter) để bắt đầu.")
+        # --- giữa: scramble, đồng hồ, khối 3D ---
+        self.clock = BigClock(50)
+        self.scramble_lbl = role(QLabel("Bấm “Scramble mới” (hoặc phím Enter) để bắt đầu."), "scramble")
         self.scramble_lbl.setWordWrap(True)
         self.scramble_lbl.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        self.scramble_lbl.setStyleSheet("font-size: 12pt; font-family: Consolas;")
-        self.info = QLabel("")
-        self.info.setWordWrap(True)
-
-        self.btn_new = QPushButton("Scramble mới  (Enter)")
+        self.btn_new = Button("Scramble mới", "shuffle", "Enter", "primary")
         self.btn_new.clicked.connect(self.new_scramble)
+        self.btn_copy = Button("", "copy", variant="ghost", tip="Sao chép scramble")
+        self.btn_copy.clicked.connect(self._copy_scramble)
         self.kind = QComboBox()
         self.kind.addItems(["Ngẫu nhiên chuẩn WCA", "25 bước ngẫu nhiên"])
-        self.chk_insp = QCheckBox("Inspection 15 giây")
-        self.chk_insp.setChecked(True)
-        self.chk_practice = QCheckBox("Chế độ luyện (không tính giờ, cho hoàn tác)")
-        self.chk_practice.toggled.connect(self._practice_toggled)
-        self.btn_hint = QPushButton("Gợi ý  (Ctrl+H)")
-        self.btn_hint.clicked.connect(self.hint)
-        self.btn_undo = QPushButton("Hoàn tác  (Ctrl+Z)")
-        self.btn_undo.clicked.connect(self.undo)
-        self.btn_replay = QPushButton("Xem lại lần giải")
-        self.btn_replay.clicked.connect(self.replay)
-        self.btn_analyze = QPushButton("Phân tích lần giải")
-        self.btn_analyze.clicked.connect(self.analyze)
-        self.btn_analyze.setFocusPolicy(Qt.NoFocus)
-        self.btn_smart = QPushButton("Khối Bluetooth…")
-        self.btn_smart.setFocusPolicy(Qt.NoFocus)
-        self.btn_smart.clicked.connect(self.open_smartcube)
-        self.btn_view = QPushButton("Đặt lại góc nhìn")
+        scr = Card(spacing=12)
+        scr.body.addLayout(row((self.scramble_lbl, 1), self.btn_copy))
+        scr.body.addLayout(row(self.btn_new, self.kind, None))
+        self.btn_view = Button("Đặt lại góc nhìn", "eye", variant="ghost")
         self.btn_view.clicked.connect(self.cube.reset_view)
+        stage = Card(spacing=0)
+        stage.body.addWidget(self.clock)
+        stage.body.addWidget(self.cube, 1)
+        stage.body.addLayout(row(None, self.btn_view))
+
+        # --- phải: thông báo, hành động, thống kê, tùy chọn ---
+        self.info = QLabel("Khối ảo đang chờ bạn: lấy scramble rồi xoay bằng phím hoặc chuột.")
+        self.info.setWordWrap(True)
+        self.info.setAlignment(Qt.AlignTop | Qt.AlignLeft)
+        self.info.setMinimumHeight(64)
+        self.btn_hint = Button("Gợi ý", "bulb", "Ctrl+H")
+        self.btn_hint.clicked.connect(self.hint)
+        self.btn_undo = Button("Hoàn tác", "undo", "Ctrl+Z")
+        self.btn_undo.clicked.connect(self.undo)
+        self.btn_replay = Button("Xem lại", "replay", tip="Xem lại lần giải")
+        self.btn_replay.clicked.connect(self.replay)
+        self.btn_analyze = Button("Phân tích", "chart", tip="Phân tích lần giải")
+        self.btn_analyze.clicked.connect(self.analyze)
+        c_info = Card("Trợ lý")
+        c_info.body.addWidget(self.info)
+        grid = QGridLayout()
+        grid.setSpacing(8)
+        for i, b in enumerate((self.btn_hint, self.btn_undo, self.btn_replay, self.btn_analyze)):
+            grid.addWidget(b, i // 2, i % 2)
+        c_info.body.addLayout(grid)
+
+        c_stats = Card("Thống kê (khối ảo)")
+        grid = QGridLayout()
+        grid.setSpacing(8)
+        self.stat_tiles = {}
+        for i, (k, name) in enumerate((("best", "Tốt nhất"), ("ao5", "ao5"), ("ao12", "ao12"),
+                                       ("count", "Số lần"), ("mean", "Trung bình"), ("best_ao5", "ao5 tốt nhất"))):
+            t = StatTile(name, hero=k == "best")
+            self.stat_tiles[k] = t.value
+            grid.addWidget(t, i // 3, i % 3)
+            grid.setColumnStretch(i % 3, 1)
+        c_stats.body.addLayout(grid)
+
+        self.chk_insp = Switch("Inspection 15 giây")
+        self.chk_insp.setChecked(True)
+        self.chk_practice = Switch("Chế độ luyện (không tính giờ, cho hoàn tác)")
+        self.chk_practice.toggled.connect(self._practice_toggled)
+        self.chk_sound = Switch("Âm báo inspection (8 s, 12 s)")
+        self.chk_sound.setChecked(True)
+        self.chk_sound.toggled.connect(lambda v: setattr(sound, "enabled", v))
+        c_opt = Card("Tùy chọn", spacing=4)
+        for w in (self.chk_insp, self.chk_practice, self.chk_sound):
+            c_opt.body.addWidget(w)
+
         self.keymap = QComboBox()
         self.keymap.addItems(["simple", "cstimer"])
         self.keymap.currentTextChanged.connect(self._keymap_changed)
         self.speed = QSlider(Qt.Horizontal)
         self.speed.setRange(0, 400)
         self.speed.setValue(120)
+        self.speed.setInvertedAppearance(True)       # sang phải = nhanh hơn
         self.speed.valueChanged.connect(lambda v: setattr(self.cube, "ms_per_turn", v))
         self.cube.ms_per_turn = 120
-        self.help_lbl = QLabel(HELP["simple"])
+        self.help_lbl = role(QLabel(HELP["simple"]), "small")
         self.help_lbl.setWordWrap(True)
-        self.help_lbl.setStyleSheet("color: #9A9A9A;")
-        self.stats_lbl = QLabel()
-        self.stats_lbl.setStyleSheet("font-family: Consolas;")
-        _nofocus(self.btn_new, self.chk_insp, self.chk_practice, self.btn_hint, self.btn_undo,
-                 self.btn_replay, self.btn_view, self.speed)
+        mouse = role(QLabel("Chuột: kéo trên ô màu = xoay lớp · kéo chỗ trống = xoay góc nhìn · nháy đúp = đặt lại"),
+                     "small")
+        mouse.setWordWrap(True)
+        c_ctl = Card("Điều khiển")
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(14)
+        grid.addWidget(QLabel("Bố trí phím"), 0, 0)
+        grid.addWidget(self.keymap, 0, 1)
+        grid.addWidget(QLabel("Tốc độ hoạt hình"), 1, 0)
+        grid.addWidget(self.speed, 1, 1)
+        grid.setColumnStretch(1, 1)
+        c_ctl.body.addLayout(grid)
+        c_ctl.body.addWidget(self.help_lbl)
+        c_ctl.body.addWidget(mouse)
+
+        self.btn_smart = Button("Khối Bluetooth…", "bluetooth")
+        self.btn_smart.clicked.connect(self.open_smartcube)
+        self.smart_lbl = role(QLabel("Chưa kết nối khối Bluetooth"), "small")
+        self.smart_lbl.setWordWrap(True)
+        c_bt = Card()
+        c_bt.body.addLayout(row(self.btn_smart, (self.smart_lbl, 1), spacing=12))
+
+        _nofocus(self.btn_new, self.btn_copy, self.chk_insp, self.chk_practice, self.chk_sound, self.btn_hint,
+                 self.btn_undo, self.btn_replay, self.btn_analyze, self.btn_smart, self.btn_view, self.speed)
         for cb in (self.kind, self.keymap):
             cb.setFocusPolicy(Qt.ClickFocus)
             cb.activated.connect(lambda _=None: self.setFocus())
 
-        right = QVBoxLayout()
-        right.addWidget(self.clock)
-        right.addWidget(self.scramble_lbl)
-        row = QHBoxLayout()
-        row.addWidget(self.btn_new)
-        row.addWidget(self.kind)
-        right.addLayout(row)
-        right.addWidget(self.chk_insp)
-        right.addWidget(self.chk_practice)
-        row = QHBoxLayout()
-        row.addWidget(self.btn_hint)
-        row.addWidget(self.btn_undo)
-        right.addLayout(row)
-        right.addWidget(self.info)
-        row = QHBoxLayout()
-        row.addWidget(self.btn_smart)
-        self.smart_lbl = QLabel("Chưa kết nối khối Bluetooth")
-        self.smart_lbl.setStyleSheet("color: #9A9A9A;")
-        row.addWidget(self.smart_lbl, 1)
-        right.addLayout(row)
-        g = QGroupBox("Điều khiển")
-        f = QFormLayout(g)
-        f.addRow("Bố trí phím", self.keymap)
-        f.addRow("Tốc độ hoạt hình", self.speed)
-        f.addRow(self.help_lbl)
-        mouse = QLabel("Chuột: kéo trên ô màu = xoay lớp · kéo chỗ trống = xoay góc nhìn · nháy đúp = đặt lại")
-        mouse.setWordWrap(True)
-        mouse.setStyleSheet("color: #9A9A9A;")
-        f.addRow(mouse)
-        row = QHBoxLayout()
-        row.addWidget(self.btn_replay)
-        row.addWidget(self.btn_analyze)
-        row.addWidget(self.btn_view)
-        f.addRow(row)
-        right.addWidget(g)
-        g2 = QGroupBox("Thống kê (khối ảo)")
-        v2 = QVBoxLayout(g2)
-        v2.addWidget(self.stats_lbl)
-        right.addWidget(g2)
-        right.addStretch(1)
-
+        main = QVBoxLayout()
+        main.setSpacing(12)
+        main.addWidget(scr)
+        main.addWidget(stage, 1)
         lay = QHBoxLayout(self)
-        lay.addWidget(self.cube, 3)
-        side = QWidget()
-        side.setLayout(right)
-        side.setMaximumWidth(460)
-        lay.addWidget(side, 2)
+        lay.setContentsMargins(16, 16, 8, 16)
+        lay.setSpacing(12)
+        lay.addLayout(main, 1)
+        lay.addWidget(side_panel(396, c_info, c_stats, c_opt, c_ctl, c_bt))
 
-        self.chk_sound = QCheckBox("Âm báo inspection (8 s, 12 s)")
-        self.chk_sound.setChecked(True)
-        self.chk_sound.setFocusPolicy(Qt.NoFocus)
-        self.chk_sound.toggled.connect(lambda v: setattr(sound, "enabled", v))
-        right.insertWidget(right.indexOf(self.chk_practice) + 1, self.chk_sound)
         self.alarm = sound.InspectionAlarm()
         for w, k in ((self.kind, "play/kind"), (self.chk_insp, "play/inspection"),
                      (self.keymap, "play/keymap"), (self.speed, "play/speed"), (self.chk_sound, "sound")):
@@ -165,6 +176,11 @@ class PlayTab(QWidget):
         self._refresh_stats()
 
     # ---------------- hành động ----------------
+    def _copy_scramble(self) -> None:
+        if self.session.scramble:
+            QApplication.clipboard().setText(notation.to_str(self.session.scramble))
+            self.info.setText("Đã sao chép scramble.")
+
     def new_scramble(self) -> None:
         self.cube.finish()
         self.replaying = False
@@ -286,29 +302,27 @@ class PlayTab(QWidget):
         t = self.session.timer
         if self.session.practice:
             self.clock.setText("Luyện tập")
-            self.clock.set_color("#9A9A9A")
+            self.clock.set_color(theme.MUTED)
             return
         if t.state == State.INSPECTING:
             self.alarm.check(t.inspection_elapsed())
             self.clock.setText(t.inspection_display())
-            self.clock.set_color("#FF4040" if t.inspection_elapsed() > 12 else "#FFB347")
+            self.clock.set_color(theme.DANGER if t.inspection_elapsed() > 12 else theme.WARNING)
         elif t.state == State.RUNNING:
             self.clock.setText(fmt(t.elapsed_ms()))
-            self.clock.set_color("#FFFFFF")
+            self.clock.set_color(theme.TEXT)
         elif t.state == State.STOPPED and t.last:
             self.clock.setText(fmt(t.last.result_ms) + (" (+2)" if t.last.penalty == "+2" else ""))
-            self.clock.set_color("#6FE08A")
+            self.clock.set_color(theme.SUCCESS)
         elif t.state == State.READY:
             self.clock.setText("0.00")
-            self.clock.set_color("#6FE08A")
+            self.clock.set_color(theme.SUCCESS)
 
     def _refresh_stats(self) -> None:
         sv = self.storage.solves(SESSION)
         s = stats.summary(sv)
-        self.stats_lbl.setText(
-            f"Số lần: {s['count']}\nTốt nhất: {fmt_opt(s['best'])}\n"
-            f"ao5: {fmt_opt(s['ao5'])}   ao12: {fmt_opt(s['ao12'])}\n"
-            f"ao5 tốt nhất: {fmt_opt(s['best_ao5'])}")
+        for k, lbl in self.stat_tiles.items():
+            lbl.setText(str(s[k]) if k == "count" else fmt_opt(s[k]))
 
     def showEvent(self, e) -> None:
         super().showEvent(e)
@@ -332,12 +346,12 @@ class PlayTab(QWidget):
     def _smart_connected(self, on: bool) -> None:
         if on:
             self.smart_lbl.setText(f"Đã kết nối: {self.link.device_name}")
-            self.smart_lbl.setStyleSheet("color: #6FE08A;")
+            self.smart_lbl.setStyleSheet(f"color: {theme.SUCCESS};")
             self.info.setText("Khối Bluetooth đã kết nối. Bấm “Scramble mới”, xoay khối thật theo hướng dẫn; "
                               "khi khớp scramble, inspection tự bắt đầu và đồng hồ chạy ở bước xoay đầu tiên.")
         else:
             self.smart_lbl.setText("Chưa kết nối khối Bluetooth")
-            self.smart_lbl.setStyleSheet("color: #9A9A9A;")
+            self.smart_lbl.setStyleSheet(f"color: {theme.MUTED};")
             self.smart_state = None
             self.smart_queue = []
 

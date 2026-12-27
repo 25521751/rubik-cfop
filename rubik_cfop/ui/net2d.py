@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Dict, List, Set, Tuple
 
 from PySide6.QtCore import QRectF, Qt, Signal
-from PySide6.QtGui import QFont, QPainter, QPen
+from PySide6.QtGui import QColor, QFont, QPainter, QPen
 from PySide6.QtWidgets import QWidget
 
 from ..core.cube import CENTERS
@@ -65,7 +65,7 @@ class NetWidget(QWidget):
             if i in self.errors:
                 p.setPen(QPen(theme.ERROR, max(2.5, s * 0.09)))
             else:
-                p.setPen(QPen(col.darker(140), 1))
+                p.setPen(Qt.NoPen)
             p.drawRoundedRect(r, s * 0.12, s * 0.12)
             if i == self.cursor:
                 pen = QPen(Qt.white, max(2.0, s * 0.07), Qt.DashLine)
@@ -77,7 +77,7 @@ class NetWidget(QWidget):
                 p.setFont(QFont(self.font().family(), max(7, int(s * 0.26)), QFont.Bold))
                 p.drawText(r, Qt.AlignCenter, self.colors[i])
             if self.colors[i] == "?" and self.editable:
-                p.setPen(QPen(Qt.gray))
+                p.setPen(QPen(QColor(theme.DISABLED)))
                 p.setFont(QFont(self.font().family(), max(7, int(s * 0.3))))
                 p.drawText(r, Qt.AlignCenter, "?")
         # chữ cái tên mặt, vẽ trên ô tâm
@@ -86,7 +86,7 @@ class NetWidget(QWidget):
             for k, face in enumerate("URFDLB"):
                 cx, cy = cell_of(CENTERS[k])
                 r = QRectF(ox + cx * s, oy + cy * s, s, s)
-                light = self.colors[CENTERS[k]] in ("W", "Y", "?")
+                light = self.colors[CENTERS[k]] in ("W", "Y", "O", "?")
                 p.setPen(QPen(Qt.black if light else Qt.white))
                 p.drawText(r, Qt.AlignCenter, face)
         p.end()

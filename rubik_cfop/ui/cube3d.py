@@ -11,7 +11,7 @@ from collections import deque
 from typing import Deque, Iterable, List, Optional, Sequence, Set, Tuple
 
 from PySide6.QtCore import QPointF, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QPainter, QPen, QPolygonF
+from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QPolygonF, QRadialGradient
 from PySide6.QtWidgets import QWidget
 
 from ..core import notation
@@ -44,6 +44,22 @@ def _face_quad(center: Vec, n: Tuple[int, int, int], half: float) -> List[Vec]:
         p[c] += sc * half
         pts.append(tuple(p))
     return pts  # type: ignore[return-value]
+
+
+def _rounded(pts: List[QPointF], k: float) -> QPainterPath:
+    """Đa giác bo góc: cắt mỗi góc một đoạn bằng k lần cạnh rồi nối bằng đường cong."""
+    path = QPainterPath()
+    n = len(pts)
+    for i, c in enumerate(pts):
+        a, b = pts[i - 1], pts[(i + 1) % n]
+        p1, p2 = c + (a - c) * k, c + (b - c) * k
+        if i == 0:
+            path.moveTo(p1)
+        else:
+            path.lineTo(p1)
+        path.quadTo(c, p2)
+    path.closeSubpath()
+    return path
 
 
 def move_for_drag(axis: int, layer: int, ccw: bool) -> Optional[str]:
@@ -208,6 +224,18 @@ class Cube3DWidget(QWidget):
     def paintEvent(self, _e) -> None:
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
+        cx, base = self.width() / 2, self.height() / 2 + min(self.width(), self.height()) * 0.40
+        rad = min(self.width(), self.height()) * 0.40
+        p.save()                                    # bóng đổ mềm dưới khối
+        p.translate(cx, base)
+        p.scale(1.0, 0.22)
+        g = QRadialGradient(0, 0, rad)
+        g.setColorAt(0.0, QColor(0, 0, 0, 120))
+        g.setColorAt(1.0, QColor(0, 0, 0, 0))
+        p.setPen(Qt.NoPen)
+        p.setBrush(g)
+        p.drawEllipse(QPointF(0, 0), rad, rad)
+        p.restore()
         rot = self._current_rotation()
         faces = []  # (độ sâu, đa giác, màu, chỉ số ô)
         for x in (-1, 0, 1):
@@ -241,7 +269,7 @@ class Cube3DWidget(QWidget):
                             continue
                         depth = self._view(center)[2]
                         slab = pos[rot[0]] if rot is not None else 0
-                        faces.append((depth, body, sticker, slab))
+                        faces.append((depth, body, sticker, slab, vn))
         # Khi đang xoay một lớp: vẽ theo từng "lát" (lớp) từ xa đến gần, trong mỗi lát vẽ theo độ sâu.
         # Tránh lỗi mặt của lớp đang xoay bị vẽ đè sai lên lớp đứng yên.
         slab_depth = {}
@@ -257,7 +285,7 @@ class Cube3DWidget(QWidget):
         self._hit = []
         pen_body = QPen(theme.BODY, 1)
         letters = theme.SETTINGS["letters"]
-        for depth, body, sticker, _slab in faces:
+        for depth, body, sticker, _slab, vn in faces:
             poly = QPolygonF([self._project(self._view(q)) for q in body])
             p.setPen(pen_body)
             p.setBrush(theme.BODY)
@@ -269,9 +297,11 @@ class Cube3DWidget(QWidget):
                 if idx in self.highlight:
                     p.setPen(QPen(theme.HIGHLIGHT, 3.5))
                 else:
-                    p.setPen(QPen(col.darker(130), 1))
-                p.setBrush(col)
-                p.drawPolygon(sp)
+                    p.setPen(Qt.NoPen)
+                # sáng từ trên–trái: mỗi mặt lệch sắc độ rất nhẹ để thấy khối mà không sai màu
+                light = max(0.0, 0.62 * vn[1] - 0.28 * vn[0] + 0.55 * vn[2])
+                p.setBrush(col.darker(int(122 - 22 * min(1.0, light * 1.15))))
+                p.drawPath(_rounded([self._project(self._view(q)) for q in pts], 0.16))
                 self._hit.append((sp, idx))
                 if letters:
                     br = sp.boundingRect()

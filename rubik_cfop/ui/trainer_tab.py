@@ -5,15 +5,23 @@ import random
 import time
 
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QGridLayout, QGroupBox,
-                               QHBoxLayout, QHeaderView, QLabel, QMessageBox, QPushButton,
-                               QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
+from PySide6.QtGui import QColor
+from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QGridLayout, QHBoxLayout, QHeaderView, QLabel,
+                               QMessageBox, QProgressBar, QTableWidgetItem, QVBoxLayout, QWidget)
 
 from ..timer.stats import fmt
 from ..timer.storage import Storage
 from ..trainer import trainer
 from .ll_diagram import LLDiagram
-from . import settings
+from .widgets import Button, Card, HintTable, Switch, role, row, set_variant
+from . import settings, theme
+
+# tên nhóm nội bộ trong dữ liệu → tên hiển thị
+GROUP_LABEL = {"two_look_edges": "Cạnh (2-look)", "two_look_corners": "Góc (2-look)"}
+
+
+def group_label(name: str) -> str:
+    return GROUP_LABEL.get(name, name)
 
 
 class TrainerTab(QWidget):
@@ -29,20 +37,21 @@ class TrainerTab(QWidget):
         self.setFocusPolicy(Qt.StrongFocus)
 
         self.diagram = LLDiagram()
-        self.diagram.setMinimumSize(320, 320)
+        self.diagram.setMinimumSize(280, 280)
         self.prompt = QLabel()
         self.prompt.setAlignment(Qt.AlignCenter)
-        self.prompt.setStyleSheet("font-size: 13pt;")
+        self.prompt.setWordWrap(True)
+        self.prompt.setStyleSheet("font-size: 15pt; font-weight: 600;")
         self.clock = QLabel("")
         self.clock.setAlignment(Qt.AlignCenter)
-        self.clock.setStyleSheet("font-size: 26pt; font-weight: bold; font-family: Consolas, monospace;")
+        self.clock.setStyleSheet(f"font-size: 28pt; font-weight: bold; font-family: {theme.MONO};")
 
         self.set_box = QComboBox()
         self.set_box.addItems(list(trainer.CASE_SETS))
         self.set_box.currentIndexChanged.connect(lambda _: self._set_changed())
         self.set_box.setFocusPolicy(Qt.ClickFocus)
-        self.chk_weak = QCheckBox("Chỉ ôn các tình huống chưa thuộc (mức < 3)")
-        self.chk_time = QCheckBox("Bấm giờ thực hiện trên khối thật (Space bắt đầu / dừng)")
+        self.chk_weak = Switch("Chỉ ôn các tình huống chưa thuộc (mức < 3)")
+        self.chk_time = Switch("Bấm giờ trên khối thật (Space)")
         self.chk_weak.setFocusPolicy(Qt.NoFocus)
         self.chk_time.setFocusPolicy(Qt.NoFocus)
         self.chk_time.toggled.connect(lambda _: self.next_case())
@@ -50,64 +59,76 @@ class TrainerTab(QWidget):
         self.choice_btns = []
         grid = QGridLayout()
         for k in range(4):
-            b = QPushButton()
-            b.setMinimumHeight(38)
+            b = Button(key=str(k + 1))
+            b.setMinimumHeight(46)
             b.setFocusPolicy(Qt.NoFocus)
             b.clicked.connect(lambda _=False, k=k: self._choose(k))
             self.choice_btns.append(b)
             grid.addWidget(b, k // 2, k % 2)
+            grid.setColumnStretch(k % 2, 1)
 
         self.answer = QLabel()
         self.answer.setWordWrap(True)
         self.answer.setTextFormat(Qt.RichText)
-        self.btn_know = QPushButton("✓ Đã thuộc công thức  (phím 1)")
-        self.btn_dont = QPushButton("✗ Chưa thuộc  (phím 2)")
-        self.btn_next = QPushButton("Tiếp ▶  (Enter)")
+        self.btn_know = Button("Đã thuộc", "check", "1", tip="Đã thuộc công thức")
+        self.btn_dont = Button("Chưa thuộc", "cross", "2", tip="Chưa thuộc công thức")
+        self.btn_next = Button("Tình huống tiếp theo", "right", "Enter", "primary")
         for b in (self.btn_know, self.btn_dont, self.btn_next):
             b.setFocusPolicy(Qt.NoFocus)
         self.btn_know.clicked.connect(lambda: self._grade(True))
         self.btn_dont.clicked.connect(lambda: self._grade(False))
         self.btn_next.clicked.connect(self.next_case)
 
-        self.table = QTableWidget(0, 5)
+        self.table = HintTable(0, 5)
         self.table.setHorizontalHeaderLabels(["Tình huống", "Nhóm", "Mức thuộc", "Đúng / Sai", "Nhanh nhất"])
-        self.table.verticalHeader().setVisible(False)
-        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+        hdr = self.table.horizontalHeader()
+        hdr.setSectionResizeMode(QHeaderView.ResizeToContents)
+        hdr.setSectionResizeMode(0, QHeaderView.Stretch)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.table.setFocusPolicy(Qt.NoFocus)
-        self.summary = QLabel()
-        btn_reset = QPushButton("Xóa tiến độ bộ này")
+        self.summary = role(QLabel(), "small")
+        self.progress = QProgressBar()
+        self.progress.setTextVisible(False)
+        btn_reset = Button("Xóa tiến độ", "trash", variant="ghost", tip="Xóa tiến độ bộ này")
         btn_reset.setFocusPolicy(Qt.NoFocus)
         btn_reset.clicked.connect(self._reset)
 
+        c_opt = Card(margin=14, spacing=6)
+        c_opt.body.addWidget(self.set_box)
+        c_opt.body.addWidget(self.chk_weak)
+        c_opt.body.addWidget(self.chk_time)
+        c_ask = Card(margin=20, spacing=12)
+        c_ask.body.addWidget(self.prompt)
+        c_ask.body.addWidget(self.diagram, 1)
+        c_ask.body.addWidget(self.clock)
+        c_pick = Card("Đây là tình huống nào?", spacing=10)
+        c_pick.body.addLayout(grid)
+        self.answer.setMinimumHeight(96)
+        self.answer.setAlignment(Qt.AlignTop | Qt.AlignLeft)
+        c_pick.body.addWidget(self.answer)
+        c_pick.body.addLayout(row((self.btn_know, 1), (self.btn_dont, 1)))
+        c_pick.body.addWidget(self.btn_next)
+        c_tab = Card(margin=12, spacing=8)
+        c_tab.body.addLayout(row((self.summary, 1), btn_reset))
+        c_tab.body.addWidget(self.progress)
+        c_tab.body.addWidget(self.table, 1)
+
         left = QVBoxLayout()
-        left.addWidget(self.prompt)
-        left.addWidget(self.diagram, 1)
-        left.addWidget(self.clock)
-
-        right = QVBoxLayout()
-        right.addWidget(self.set_box)
-        right.addWidget(self.chk_weak)
-        right.addWidget(self.chk_time)
-        g = QGroupBox("Đây là tình huống nào?  (phím 1–4)")
-        g.setLayout(grid)
-        right.addWidget(g)
-        right.addWidget(self.answer)
-        row = QHBoxLayout()
-        row.addWidget(self.btn_know)
-        row.addWidget(self.btn_dont)
-        right.addLayout(row)
-        right.addWidget(self.btn_next)
-        right.addWidget(self.summary)
-        right.addWidget(self.table, 1)
-        right.addWidget(btn_reset)
-
-        lay = QHBoxLayout(self)
-        lay.addLayout(left, 1)
+        left.setSpacing(12)
+        left.addWidget(c_opt)
+        left.addWidget(c_ask, 1)
         side = QWidget()
-        side.setLayout(right)
-        side.setMaximumWidth(560)
-        lay.addWidget(side, 1)
+        side.setFixedWidth(560)
+        right = QVBoxLayout(side)
+        right.setContentsMargins(0, 0, 0, 0)
+        right.setSpacing(12)
+        right.addWidget(c_pick)
+        right.addWidget(c_tab, 1)
+        lay = QHBoxLayout(self)
+        lay.setContentsMargins(16, 16, 16, 16)
+        lay.setSpacing(12)
+        lay.addLayout(left, 1)
+        lay.addWidget(side)
 
         self._tick = QTimer(self)
         self._tick.timeout.connect(self._update_clock)
@@ -137,13 +158,21 @@ class TrainerTab(QWidget):
             p = prog.get(c.name, {})
             box = p.get("box", 0)
             learned += box >= 3
-            vals = [c.name, c.group, "★" * box + "☆" * (5 - box),
+            vals = [c.name, group_label(c.group), "★" * box + "☆" * (5 - box),
                     f"{p.get('right', 0)} / {p.get('wrong', 0)}",
                     fmt(p["best_ms"]) if p.get("best_ms") else "–"]
             for col, v in enumerate(vals):
                 it = QTableWidgetItem(v)
-                it.setTextAlignment(Qt.AlignCenter)
+                it.setTextAlignment(Qt.AlignVCenter | Qt.AlignLeft if col == 0 else Qt.AlignCenter)
+                if col == 0:
+                    it.setToolTip(v)
+                elif col == 2:
+                    it.setForeground(QColor(theme.WARNING if box else theme.DISABLED))
+                else:
+                    it.setForeground(QColor(theme.MUTED))
                 self.table.setItem(r, col, it)
+        self.progress.setRange(0, max(1, len(self.cases)))
+        self.progress.setValue(learned)
         self.summary.setText(f"Đã thuộc (mức ≥ 3): {learned}/{len(self.cases)} tình huống")
 
     # ---------------- vòng luyện ----------------
@@ -157,7 +186,7 @@ class TrainerTab(QWidget):
         for b, name in zip(self.choice_btns, self.opts + [""] * 4):
             b.setText(name)
             b.setEnabled(bool(name))
-            b.setStyleSheet("")
+            set_variant(b, "")
         for b in self.choice_btns[len(self.opts):]:
             b.setText("")
             b.setEnabled(False)
@@ -184,21 +213,21 @@ class TrainerTab(QWidget):
         self.recognized = name == self.case.name
         for i, b in enumerate(self.choice_btns[:len(self.opts)]):
             if self.opts[i] == self.case.name:
-                b.setStyleSheet("QPushButton { background: #1F7A44; }")
+                set_variant(b, "right")
             elif i == k:
-                b.setStyleSheet("QPushButton { background: #8A2A2A; }")
+                set_variant(b, "wrong")
         self._reveal()
 
     def _reveal(self) -> None:
         self.state = "answer"
         c = self.case
         verdict = "" if self.recognized is None else (
-            "<b style='color:#6FE08A'>Nhận diện đúng!</b><br>" if self.recognized else
-            "<b style='color:#FF6060'>Chưa đúng.</b><br>")
+            "<b style='color:#34D399'>Nhận diện đúng!</b><br>" if self.recognized else
+            "<b style='color:#F87171'>Chưa đúng.</b><br>")
         t = f"<br>Thời gian: <b>{fmt(self.elapsed)}</b>" if self.elapsed else ""
-        hint = f"<br><span style='color:#AAA'>{c.hint}</span>" if c.hint else ""
-        self.answer.setText(f"{verdict}<b>{c.name}</b> · {c.group}<br>"
-                            f"<span style='font-family:Consolas;font-size:14pt'>{c.alg}</span>{hint}{t}")
+        hint = f"<br><span style='color:{theme.MUTED}'>{c.hint}</span>" if c.hint else ""
+        self.answer.setText(f"{verdict}<b>{c.name}</b> · {group_label(c.group)}<br>"
+                            f"<span style='font-family:Consolas;font-size:16pt'>{c.alg}</span>{hint}{t}")
         if self.recognized is False:
             self.storage.trainer_record(self.set_name, c.name, False)
             self._refresh_table()

@@ -2,11 +2,11 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QDialog, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
-                               QPushButton, QVBoxLayout)
+from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QVBoxLayout
 
 from ..smartcube import link as sc_link
 from . import settings
+from .widgets import Button, Card, role
 
 HELP = ("Hỗ trợ: khối GAN dùng giao thức Gen2 / Gen3 / Gen4 (GAN356 i3, i Carry, i Carry 2, GAN12 ui, "
         "GAN14 ui…) và MoYu AI 2023. Dữ liệu của khối được mã hóa theo địa chỉ MAC: trên Windows MAC "
@@ -18,26 +18,30 @@ class SmartCubeDialog(QDialog):
         super().__init__(parent)
         self.link = link
         self.setWindowTitle("Khối Rubik Bluetooth")
-        self.resize(520, 420)
+        self.resize(560, 480)
         self.list = QListWidget()
         self.list.itemSelectionChanged.connect(self._selected)
         self.mac = QLineEdit()
         self.mac.setPlaceholderText("Địa chỉ MAC, vd. AB:CD:EF:12:34:56")
         self.status = QLabel()
         self.status.setWordWrap(True)
-        b_scan = QPushButton("Tìm khối")
+        b_scan = Button("Tìm khối", "bluetooth")
         b_scan.clicked.connect(self._scan)
-        self.b_conn = QPushButton("Kết nối")
+        self.b_conn = Button("Kết nối", variant="primary")
         self.b_conn.clicked.connect(self._connect)
-        b_disc = QPushButton("Ngắt kết nối")
+        b_disc = Button("Ngắt kết nối")
         b_disc.clicked.connect(link.disconnect_device)
         help_lbl = QLabel(HELP)
         help_lbl.setWordWrap(True)
-        help_lbl.setStyleSheet("color: #9A9A9A;")
+        role(help_lbl, "small")
         lay = QVBoxLayout(self)
+        lay.setContentsMargins(18, 18, 18, 18)
+        lay.setSpacing(12)
         lay.addWidget(help_lbl)
         lay.addWidget(b_scan)
-        lay.addWidget(self.list, 1)
+        c_list = Card(margin=8)
+        c_list.body.addWidget(self.list)
+        lay.addWidget(c_list, 1)
         row = QHBoxLayout()
         row.addWidget(QLabel("MAC:"))
         row.addWidget(self.mac, 1)

@@ -8,7 +8,7 @@ from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication
 
 from .main_window import MainWindow
-from .theme import STYLESHEET
+from . import theme
 
 
 def main() -> int:
@@ -16,7 +16,7 @@ def main() -> int:
     app.setApplicationName("RubikCFOP")
     app.setOrganizationName("RubikCFOP")
     app.setStyle("Fusion")
-    app.setStyleSheet(STYLESHEET)
+    theme.apply(app)
     from ..solver.tables import DATA_DIR
     icon = DATA_DIR / "icon.png"
     if icon.exists():
